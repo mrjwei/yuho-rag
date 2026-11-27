@@ -1,3 +1,4 @@
+import contextlib
 from pathlib import Path
 
 import psycopg
@@ -11,12 +12,10 @@ pool: ConnectionPool | None = None
 
 def _configure(conn: psycopg.Connection) -> None:
     """Register pgvector types, tolerating databases where the extension is not installed yet."""
-    try:
+    # 'vector type not found in the database': CREATE EXTENSION vector
+    # has not run yet (migrations do it), so there is nothing to register.
+    with contextlib.suppress(psycopg.ProgrammingError):
         register_vector(conn)
-    except psycopg.ProgrammingError:
-        # 'vector type not found in the database': CREATE EXTENSION vector
-        # has not run yet (migrations do it), so there is nothing to register.
-        pass
 
 
 def get_pool() -> ConnectionPool:
@@ -24,13 +23,18 @@ def get_pool() -> ConnectionPool:
     global pool
     if pool is None:
         settings = get_settings()
-        pool = ConnectionPool(settings.database_url, min_size=1, max_size=5, open=True, configure=_configure)
+        pool = ConnectionPool(
+            settings.database_url, min_size=1, max_size=5, open=True, configure=_configure
+        )
     return pool
 
 def migrate(migrations_dir: Path = Path("migrations")) -> None:
     """Run database migrations."""
     with get_pool().connection() as conn:
-        conn.execute("CREATE TABLE IF NOT EXISTS migrations (version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ DEFAULT now())")
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS migrations "
+            "(version TEXT PRIMARY KEY, applied_at TIMESTAMPTZ DEFAULT now())"
+        )
         applied = {row[0] for row in conn.execute("SELECT version FROM migrations")}
         for f in sorted(migrations_dir.glob("*.sql")):
             if f.stem in applied:

@@ -149,10 +149,16 @@ def download_pdf(session: requests.Session, doc_id: str, key: str, dest: Path) -
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--out", type=Path, default=Path("data/raw"))
-    parser.add_argument("--days", type=int, default=400, help="how far back to scan (default 400)")
-    parser.add_argument("--sleep", type=float, default=0.3, help="pause between API calls in seconds")
+    parser.add_argument(
+        "--days", type=int, default=400, help="how far back to scan (default 400)"
+    )
+    parser.add_argument(
+        "--sleep", type=float, default=0.3, help="pause between API calls in seconds"
+    )
     args = parser.parse_args()
 
     key = os.environ.get("EDINET_API_KEY")

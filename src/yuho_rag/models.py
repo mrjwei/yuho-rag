@@ -3,6 +3,7 @@ from datetime import date
 from pathlib import Path
 from typing import Literal
 
+
 @dataclass(frozen=True)
 class DocumentMeta:
     """Metadata for a document."""
