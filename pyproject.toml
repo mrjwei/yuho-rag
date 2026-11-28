@@ -51,8 +51,9 @@ explicit = true
 torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
 
 [tool.pytest.ini_options]
+testpaths = ["tests"]
 markers = ["integration: needs Postgres (docker compose up db)"]
-addopts = "-m 'not integration'"
+addopts = "-m 'not integration' --strict-markers"
 
 [tool.ruff]
 line-length = 100
