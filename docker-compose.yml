@@ -1,0 +1,21 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment: { POSTGRES_USER: yuho, POSTGRES_PASSWORD: yuho, POSTGRES_DB: yuho }
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yuho"]
+      interval: 2s
+      retries: 30
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://yuho:yuho@db:5432/yuho   # 'db' = service name, not localhost
+      AWS_PROFILE: ${AWS_PROFILE:-default}
+    volumes: ["~/.aws:/root/.aws:ro"]                      # local Bedrock creds only
+    ports: ["8000:8000"]
+    depends_on: { db: { condition: service_healthy } }
+    profiles: ["api"]                                      # `docker compose --profile api up`
+volumes: { pgdata: {} }

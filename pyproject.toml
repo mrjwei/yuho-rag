@@ -8,12 +8,25 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "boto3>=1.44.7",
     "fastapi[standard]>=0.162.0",
+    "langfuse>=5.2.0",
+    "numpy>=2.5.5",
+    "pgvector>=0.5.1",
+    "psycopg-pool>=3.3.3",
+    "psycopg[binary]>=3.3.9",
+    "pydantic-settings>=2.16.2",
+    "pymupdf>=2.1",
+    "pyyaml>=6.0.3",
     "requests>=2.34.2",
+    "sentence-transformers>=6.3.0",
+    "slowapi>=0.1.10",
+    "torch>=2.15.0",
+    "typer>=0.27.3",
 ]
 
 [project.scripts]
-yuho-rag = "yuho_rag:main"
+yuho-rag = "yuho_rag.cli:app"
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]
@@ -21,6 +34,28 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "pyright>=1.1.414",
     "pytest>=9.2.0",
+    "rank-bm25>=0.2.2",
     "ruff>=0.17.3",
+    "scikit-learn>=1.9.1",
 ]
+
+# CPU torch on Linux (Docker/CI), default wheel on macOS
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: needs Postgres (docker compose up db)"]
+addopts = "-m 'not integration' --strict-markers"
+
+[tool.ruff]
+line-length = 100
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
