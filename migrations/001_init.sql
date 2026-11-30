@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS documents (
     fiscal_year INT NOT NULL,
     source_url TEXT NOT NULL,
     page_count INT,
-    ingested_at TIMESTAMP NOT NULL DEFAULT now()
+    ingested_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TABLE IF NOT EXISTS chunks (

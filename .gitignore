@@ -42,3 +42,4 @@ dist/
 *.swo
 
 data/raw/.cache/
+data/interim/

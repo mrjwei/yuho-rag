@@ -1,16 +1,23 @@
 # Yuho RAG Specification
 
 ## Overview
-This specification outlines the requirements and design for the Yuho RAG (Retrieval-Augmented Generation) system, which is intended to facilitate the retrieval and analysis of financial documents, specifically the 有価証券報告書 (Yuho) reports. The system will leverage the EDINET API v2 to fetch the latest Yuho PDFs and provide a user-friendly interface for accessing and analyzing these documents.
+This specification outlines the requirements and design for the Yuho RAG (Retrieval-Augmented Generation) system for retrieving and querying Japanese annual securities reports (有価証券報告書 / Yuho). The system fetches Yuho PDFs via the EDINET API v2, indexes them in PostgreSQL with `pgvector`, and serves grounded, cited answers over an HTTP API.
 
 ## Functional Requirements
-1. **Data Retrieval**: The system must be able to fetch the latest Yuho PDFs from the EDINET API v2.
-2. **Data Storage**: The fetched PDFs should be stored in a structured format that allows for easy access and retrieval.
-3. **User Interface**: The system should provide a user-friendly interface for users to search, view, and analyze the Yuho reports.
-4. **Search Functionality**: Users should be able to search for information within the Yuho reports and ask questions about the content of the reports and receive relevant information in response.
-5. **Analysis Tools**: The system should include tools for analyzing the content of the Yuho reports, including text extraction, summarization, and data visualization. These tools are used when answering questions that require analysis and/or data visualisation.
+1. **Data Retrieval**: Fetch the latest Yuho PDFs from the EDINET API v2.
+2. **Data Storage**: Store parsed sections, chunks, metadata, and embeddings in a structured schema supporting company/year/section filtering and vector search.
+3. **HTTP API**: Provide `/ask` and `/compare` endpoints with OpenAPI docs.
+4. **Grounded Q&A with Citations**: Answer questions based on retrieved Yuho passages. Every answer must cite the source company and page number(s), or refuse when evidence is insufficient.
+5. **Cross-company Comparison (`/compare`)**: Compare disclosures across multiple companies on a shared topic, with per-company citations.
 
 ## Non-Functional Requirements
-1. **Retrieval quality**: The system should ensure that the retrieved Yuho PDFs are accurate and up-to-date. Retrieval quality is measured by the accuracy and relevance of the information provided in response to user queries using recall@5, precision@5, F1 score, and MRR (Mean Reciprocal Rank).
-2. **Answer quality**: The system should provide accurate and helpful answers to user questions based on the content of the Yuho reports. Answer quality is measured using a 3-point LLM-as-judge rubric for faithfulness and citation correctness.
-3. **Performance**: The system should be able to handle a large number of concurrent users and provide fast response times for data retrieval and analysis.
+1. **Retrieval Quality**: Measured primarily by `recall@5` and `MRR` (Mean Reciprocal Rank). `precision@5` and `F1` are tracked as secondary metrics.
+2. **Answer Quality**: Measured using a 3-point LLM-as-judge rubric for faithfulness and citation correctness.
+3. **Performance**: Warm `p95` latency target of `< 6 s` for `/ask` on a single-instance demo deployment.
+
+## Out of Scope
+- User authentication and accounts
+- User-initiated PDF uploads
+- Frontend / web UI
+- XBRL parsing
+- Model fine-tuning
