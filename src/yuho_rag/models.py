@@ -41,7 +41,7 @@ class SectionedBlock(Block):
 
 @dataclass
 class Chunk:
-    chunk_id: str # f"{}doc_id}:{seq:05d}"
+    chunk_id: str # f"{doc_id}:{seq:05d}"
     doc_id: str
     seq: int
     section_key: str
