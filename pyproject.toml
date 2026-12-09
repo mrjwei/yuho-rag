@@ -54,6 +54,11 @@ torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
 testpaths = ["tests"]
 markers = ["integration: needs Postgres (docker compose up db)"]
 addopts = "-m 'not integration' --strict-markers"
+filterwarnings = [
+    # pymupdf's SWIG bindings emit this during import on Python 3.12+; harmless
+    # and not fixable from yuho-rag (upstream PyMuPDF issue).
+    "ignore:builtin type [Ss]wig:DeprecationWarning",
+]
 
 [tool.ruff]
 line-length = 100

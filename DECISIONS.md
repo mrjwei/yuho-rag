@@ -2,6 +2,12 @@
 
 Newest entries at top.
 
+## 2026-12-09 — Phase 1: parser and normaliser design
+**Context:** Filings repeat an EDINET header/footer on every page, duplicate table content in the text stream, hard-wrap Japanese mid-word, and `find_tables()` costs ~50 s per filing (Sony) to ~100 s (MUFG).
+**Decision:** Parse with `page.get_text("blocks")` plus `find_tables()`. Drop header/footer blocks by band (y ≤ 40 pt, or y0 ≥ page height − 42 pt) AND a regex match, so body text that equals a header string survives. Drop text blocks that overlap a table bbox by more than 0.6 of their own area. Render tables as NFKC-normalised Markdown with `|` escaped. Sort by `(y0, x0)`. Cache each filing as `data/interim/parsed/{doc_id}.jsonl`, written via temp file + rename. The normaliser joins wrapped lines without a space around CJK, detects list markers before NFKC, and treats `3.5` at line start as a number, not a list marker.
+**Why:** `"dict"` mode is more verbose than we need, and plain `get_text()` loses the positions that header stripping and table de-duplication depend on. Requiring both position and pattern avoids deleting real content. The atomic write stops an interrupted parse from being served as a complete cache.
+**Revisit if:** Tables spanning two pages lose their header row and hurt retrieval evals (known limitation, one table block per page), or a company's header band differs from the 40 pt / 42 pt measurements.
+
 ## 2026-11-30 — Phase 0 infrastructure & boilerplate (`docker-compose.yml`, `config.py`, `db.py`, `cli.py`, tests)
 **Context:** Phase 0 requires local Postgres + pgvector, typed env configuration, connection pooling/migrations, a Typer CLI skeleton, and unit/integration test scaffolding.
 **Decision:** Use `pgvector/pgvector:pg17` in Docker Compose, `pydantic-settings` anchored to `REPO_ROOT / ".env"`, `psycopg_pool.ConnectionPool` with `contextlib.suppress(psycopg.ProgrammingError)` on `register_vector` for pre-migration connections, and Typer subcommands (`migrate`, `parse`, `chunk`, `embed`, `ingest`, `eval`, `serve`).
