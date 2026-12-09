@@ -20,8 +20,6 @@ def load_manifest(path: Path = REPO_ROOT / "data/raw/manifest.json") -> list[Doc
         period_end = date.fromisoformat(r["period_end"])
         raw_path = Path(r["path"])
         document_path = raw_path if raw_path.is_absolute() else REPO_ROOT / raw_path
-        if not document_path.exists():
-            raise FileNotFoundError(f"Manifest path for {doc_id} does not exist: {document_path}")
         docs.append(DocumentMeta(
             doc_id=doc_id,
             edinet_code=r["edinet_code"],

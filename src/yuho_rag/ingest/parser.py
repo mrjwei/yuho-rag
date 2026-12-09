@@ -5,6 +5,7 @@ from typing import Literal, cast
 import pymupdf
 from pymupdf.table import Table
 
+from yuho_rag.ingest.normaliser import normalise_text
 from yuho_rag.models import Block, DocumentMeta
 
 HEADER_MAX_Y = 40
@@ -14,6 +15,8 @@ PATTERNS = [r"^EDINET提出書類", r"^有価証券報告書\s*$", r"^\d+\s*/\s*
 
 def parse_pdf(meta: DocumentMeta) -> list[Block]:
     """Parse a PDF file and return a list of Block objects."""
+    if not meta.path.exists():
+        raise FileNotFoundError(f"PDF for {meta.doc_id} does not exist: {meta.path}")
     with pymupdf.open(meta.path) as doc:
         blocks: list[Block] = []
         for page_no, page in enumerate(doc.pages(), start=1):
@@ -29,7 +32,9 @@ def parse_page(
 ) -> list[Block]:
     """Parse a single PDF page into reading-order Block objects."""
     tables = page.find_tables().tables  # pyright: ignore[reportOptionalMemberAccess]
-    table_rects = [pymupdf.Rect(t.bbox) for t in tables]
+    table_mds = [(t, table_to_markdown(t)) for t in tables]
+    # Only tables that yield Markdown may suppress overlapping text.
+    table_rects = [pymupdf.Rect(t.bbox) for t, md in table_mds if md.strip()]
     page_height = page.rect.height
 
     items: list[
@@ -49,10 +54,12 @@ def parse_page(
         rect = pymupdf.Rect(x0, y0, x1, y1)
         if any(overlap_ratio(rect, t) > 0.6 for t in table_rects):
             continue
+        text = normalise_text(text)
+        if not text:
+            continue
         items.append((y0, x0, "text", text, (x0, y0, x1, y1)))
 
-    for t in tables:
-        md = table_to_markdown(t)
+    for t, md in table_mds:
         if md.strip():
             bbox = tuple(t.bbox)
             items.append((bbox[1], bbox[0], "table", md, bbox))
@@ -80,7 +87,7 @@ def is_header_or_footer(
 ) -> bool:
     """Check if a text block is likely a header or footer."""
     if y1 <= HEADER_MAX_Y or y0 >= page_height - FOOTER_MARGIN:
-        stripped = text.strip()
+        stripped = unicodedata.normalize("NFKC", text).strip()
         for pattern in PATTERNS:
             if re.search(pattern, stripped):
                 return True
@@ -103,6 +110,13 @@ def overlap_ratio(rect1: pymupdf.Rect, rect2: pymupdf.Rect) -> float:
     return inter.get_area() / area
 
 
+def _clean_cell(cell: str | None) -> str:
+    """Flatten a table cell: line breaks vanish between CJK, become a space between ASCII."""
+    text = unicodedata.normalize("NFKC", cell or "")
+    text = re.sub(r"(?<=[\x21-\x7e])[ \t]*[\r\n]+[ \t]*(?=[\x21-\x7e])", " ", text)
+    return re.sub(r"[\r\n\t]", "", text).strip()
+
+
 def table_to_markdown(table: Table) -> str:
     """Convert a table to markdown format."""
     rows = table.extract()
@@ -110,13 +124,11 @@ def table_to_markdown(table: Table) -> str:
         return ""
 
     # Replace None with "" and strip internal \n / \t
-    rows = [
-        [
-            unicodedata.normalize("NFKC", re.sub(r"[\r\n\t]", "", cell or "").strip())
-            for cell in row
-        ]
-        for row in rows
-    ]
+    rows = [[_clean_cell(cell) for cell in row] for row in rows]
+
+    # Pad ragged rows so every row has the same number of columns
+    width = max(len(row) for row in rows)
+    rows = [row + [""] * (width - len(row)) for row in rows]
 
     # Drop fully empty rows
     rows = [row for row in rows if any(cell for cell in row)]
@@ -124,7 +136,7 @@ def table_to_markdown(table: Table) -> str:
         return ""
 
     # Drop fully empty columns
-    num_cols = len(rows[0])
+    num_cols = width
     keep_cols = [c for c in range(num_cols) if any(row[c] for row in rows)]
     if not keep_cols:
         return ""

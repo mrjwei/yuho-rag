@@ -73,7 +73,7 @@ def test_parse_page_drops_text_blocks_duplicating_table(page2_blocks):
 
 def test_parse_page_keeps_text_outside_table(page2_blocks):
     text = "\n".join(b.text for b in page2_blocks if b.kind == "text")
-    assert "第１【企業の概況】" in text
+    assert "第1【企業の概況】" in text
     assert "(注)" in text  # footnote sits below the table
 
 

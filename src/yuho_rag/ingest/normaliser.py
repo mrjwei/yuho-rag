@@ -9,6 +9,7 @@ _INVISIBLE = re.compile(r"[\u200b\u200c\u200d\ufeff\xad]")
 _JP_GAP = re.compile(r"(?<=[^\x00-\x7f])[ \t]+|[ \t]+(?=[^\x00-\x7f])")
 _ASCII_GAP = re.compile(r"[ \t]+")
 
+_HEADING = re.compile(r"^(?:第[0-9０-９]+\s*【|[0-9０-９]+\s*【)[^。]*】\s*$")
 _LIST_START = re.compile(
     r"^(?:・|●|■|◆|○|□|▪|•|※|[①-⑳]|[（(][0-9０-９]+[）)]|[0-9０-９]+[．.](?![0-9０-９]))"
 )
@@ -47,8 +48,12 @@ def normalise_text(text: str) -> str:
         elif pending_break:
             out.append("")
             out.append(line)
-        elif is_list_item or out[-1].endswith(("。", "！", "？", "!", "?")) or (
-            line.startswith("「") and out[-1].endswith(":")
+        elif (
+            is_list_item
+            or _HEADING.match(line)
+            or _HEADING.match(out[-1])
+            or out[-1].endswith(("。", "！", "？", "!", "?"))
+            or (line.startswith("「") and out[-1].endswith(":"))
         ):
             out.append(line)
         else:

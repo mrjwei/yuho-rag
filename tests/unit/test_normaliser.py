@@ -73,3 +73,16 @@ def test_strips_invisible_characters_and_handles_empty():
 def test_decimal_at_line_start_is_not_a_list_marker():
     assert normalise_text("前年比で\n3.5％増加しました。") == "前年比で3.5%増加しました。"
     assert normalise_text("増加率は\n２．５倍") == "増加率は2.5倍"
+
+
+def test_heading_line_is_not_joined_to_previous_prose():
+    out = normalise_text("に関する事項\n３【事業等のリスク】")
+    assert out == "に関する事項\n3【事業等のリスク】"
+
+
+def test_heading_is_not_fused_with_following_body():
+    assert normalise_text("第1【企業の概況】\n当社は") == "第1【企業の概況】\n当社は"
+
+
+def test_wrapped_prose_starting_with_dai_number_is_joined():
+    assert normalise_text("当社は\n第3四半期において") == "当社は第3四半期において"

@@ -15,6 +15,25 @@ from yuho_rag.models import DocumentMeta
 
 app = typer.Typer()
 
+PARSED_SUBDIR = "data/interim/parsed"
+
+
+def selected(metas: list[DocumentMeta], company: str | None = None):
+    if not company:
+        return metas
+    return [m for m in metas if m.company.lower() == company.lower()]
+
+def write_jsonl(out: Path, records: list[dict[str, Any]]):
+    out.parent.mkdir(parents=True, exist_ok=True)
+    # Write to a temp file then rename, so an interrupted parse never leaves a partial
+    # file that the cache check would treat as complete.
+    tmp = out.with_suffix(out.suffix + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        for record in records:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    tmp.replace(out)
+
+
 
 def _not_implemented(command: str) -> None:
     typer.echo(f"Error: '{command}' is not implemented yet.", err=True)
@@ -34,8 +53,17 @@ def parse(company: str | None = None, force: bool = False):
     if company and not chosen:
         typer.echo(f"Error: no company named '{company}' in the manifest.", err=True)
         raise typer.Exit(code=1)
+    # Fail fast before the slow loop, but only for docs that will actually be parsed.
+    to_parse = [
+        m for m in chosen if force or not (REPO_ROOT / PARSED_SUBDIR / f"{m.doc_id}.jsonl").exists()
+    ]
+    missing = [m for m in to_parse if not m.path.exists()]
+    if missing:
+        for m in missing:
+            typer.echo(f"Error: PDF for {m.company} not found: {m.path}", err=True)
+        raise typer.Exit(code=1)
     for meta in chosen:
-        out = REPO_ROOT / "data/interim/parsed" / f"{meta.doc_id}.jsonl"
+        out = REPO_ROOT / PARSED_SUBDIR / f"{meta.doc_id}.jsonl"
         if out.exists() and not force:
             typer.echo(f"Cached {meta.company}")
             continue
@@ -81,18 +109,3 @@ def eval_(
 def serve():
     """Start the API server."""
     uvicorn.run("yuho_rag.api.app:app", host="0.0.0.0", port=8000)
-
-def selected(metas: list[DocumentMeta], company: str | None = None):
-    if not company:
-        return metas
-    return [m for m in metas if m.company.lower() == company.lower()]
-
-def write_jsonl(out: Path, records: list[dict[str, Any]]):
-    out.parent.mkdir(parents=True, exist_ok=True)
-    # Write to a temp file then rename, so an interrupted parse never leaves a partial
-    # file that the cache check would treat as complete.
-    tmp = out.with_suffix(out.suffix + ".tmp")
-    with open(tmp, "w", encoding="utf-8") as f:
-        for record in records:
-            f.write(json.dumps(record, ensure_ascii=False) + "\n")
-    tmp.replace(out)

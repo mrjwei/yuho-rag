@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -21,7 +22,7 @@ def _meta(doc_id: str, company: str) -> DocumentMeta:
         period_end=date(2026, 3, 31),
         fiscal_year=2026,
         source_url="http://example.com",
-        path=Path("unused.pdf"),
+        path=Path(__file__),  # any existing file; the parser is faked
     )
 
 
@@ -118,3 +119,22 @@ def test_parse_leaves_no_jsonl_when_parser_fails(parse_env, monkeypatch):
     with pytest.raises(RuntimeError):
         cli.parse(company="sony", force=False)
     assert not out_dir.exists() or not list(out_dir.glob("*.jsonl"))
+
+
+def test_parse_fails_fast_when_a_selected_pdf_is_missing(parse_env, metas, monkeypatch):
+    calls, _ = parse_env
+    broken = [metas[0], replace(metas[1], path=Path("definitely_missing.pdf"))]
+    monkeypatch.setattr(cli, "load_manifest", lambda: broken)
+    with pytest.raises(typer.Exit):
+        cli.parse(company=None, force=False)
+    assert calls == []
+
+
+def test_parse_uses_cache_even_if_pdf_is_missing(parse_env, metas, monkeypatch):
+    calls, out_dir = parse_env
+    out_dir.mkdir(parents=True)
+    (out_dir / "D2.jsonl").write_text("", encoding="utf-8")
+    broken = [metas[0], replace(metas[1], path=Path("definitely_missing.pdf"))]
+    monkeypatch.setattr(cli, "load_manifest", lambda: broken)
+    cli.parse(company="aeon", force=False)
+    assert calls == []
