@@ -31,11 +31,12 @@ def parse_page(
     start_seq: int = 0,
 ) -> list[Block]:
     """Parse a single PDF page into reading-order Block objects."""
-    tables = page.find_tables().tables  # pyright: ignore[reportOptionalMemberAccess]
+    page_height = page.rect.height
+    body_rect = pymupdf.Rect(0, HEADER_MAX_Y, page.rect.width, page_height - FOOTER_MARGIN)
+    tables = page.find_tables(clip=body_rect).tables  # pyright: ignore[reportOptionalMemberAccess]
     table_mds = [(t, table_to_markdown(t)) for t in tables]
     # Only tables that yield Markdown may suppress overlapping text.
     table_rects = [pymupdf.Rect(t.bbox) for t, md in table_mds if md.strip()]
-    page_height = page.rect.height
 
     items: list[
         tuple[float, float, Literal["text", "table"], str, tuple[float, float, float, float]]

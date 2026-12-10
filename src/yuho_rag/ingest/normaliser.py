@@ -9,7 +9,9 @@ _INVISIBLE = re.compile(r"[\u200b\u200c\u200d\ufeff\xad]")
 _JP_GAP = re.compile(r"(?<=[^\x00-\x7f])[ \t]+|[ \t]+(?=[^\x00-\x7f])")
 _ASCII_GAP = re.compile(r"[ \t]+")
 
-_HEADING = re.compile(r"^(?:第[0-9０-９]+\s*【|[0-9０-９]+\s*【)[^。]*】\s*$")
+_HEADING = re.compile(
+    r"^(?:第[一二三四五六七八九十]+部\s*【|第[0-9０-９]+\s*【|[0-9０-９]+\s*【)[^。]*】\s*$"
+)
 LIST_START = re.compile(
     r"^(?:・|●|■|◆|○|□|▪|•|※|[①-⑳]|[（(][0-9０-９]+[）)]|[0-9０-９]+[．.](?![0-9０-９]))"
 )
