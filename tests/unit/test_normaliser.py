@@ -82,6 +82,8 @@ def test_heading_line_is_not_joined_to_previous_prose():
 
 def test_heading_is_not_fused_with_following_body():
     assert normalise_text("第1【企業の概況】\n当社は") == "第1【企業の概況】\n当社は"
+    text = "第二部【提出会社の保証会社等の情報】\n該当事項はありません。"
+    assert normalise_text(text) == text
 
 
 def test_wrapped_prose_starting_with_dai_number_is_joined():

@@ -9,8 +9,10 @@ _INVISIBLE = re.compile(r"[\u200b\u200c\u200d\ufeff\xad]")
 _JP_GAP = re.compile(r"(?<=[^\x00-\x7f])[ \t]+|[ \t]+(?=[^\x00-\x7f])")
 _ASCII_GAP = re.compile(r"[ \t]+")
 
-_HEADING = re.compile(r"^(?:第[0-9０-９]+\s*【|[0-9０-９]+\s*【)[^。]*】\s*$")
-_LIST_START = re.compile(
+_HEADING = re.compile(
+    r"^(?:第[一二三四五六七八九十]+部\s*【|第[0-9０-９]+\s*【|[0-9０-９]+\s*【)[^。]*】\s*$"
+)
+LIST_START = re.compile(
     r"^(?:・|●|■|◆|○|□|▪|•|※|[①-⑳]|[（(][0-9０-９]+[）)]|[0-9０-９]+[．.](?![0-9０-９]))"
 )
 
@@ -21,7 +23,7 @@ def _normalise_line(line: str) -> str:
     return line
 
 
-def _needs_space_on_join(prev: str, nxt: str) -> bool:
+def needs_space_on_join(prev: str, nxt: str) -> bool:
     if not (prev.isascii() and nxt.isascii()):
         return False
     return (prev.isalnum() or prev in ",.;:)]%") and (nxt.isalnum() or nxt in "([")
@@ -36,7 +38,7 @@ def normalise_text(text: str) -> str:
 
     for raw_line in text.splitlines():
         raw_line = _INVISIBLE.sub("", raw_line.strip())
-        is_list_item = _LIST_START.match(raw_line) is not None
+        is_list_item = LIST_START.match(raw_line) is not None
         line = _normalise_line(unicodedata.normalize("NFKC", raw_line))
         if not line:
             if out:
@@ -57,7 +59,7 @@ def normalise_text(text: str) -> str:
         ):
             out.append(line)
         else:
-            sep = " " if _needs_space_on_join(out[-1][-1], line[0]) else ""
+            sep = " " if needs_space_on_join(out[-1][-1], line[0]) else ""
             out[-1] += sep + line
         pending_break = False
 

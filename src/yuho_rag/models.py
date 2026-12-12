@@ -67,6 +67,8 @@ class RetrievedChunk:
     filer_name: str
     score: float
     rank: int        # 1-based rank in the retrieved list
+    sec_code: str = ""
+    source_url: str = ""
 
 @dataclass
 class Citation:
@@ -76,6 +78,8 @@ class Citation:
     page_from: int
     page_to: int
     section_title: str
+    sec_code: str = ""
+    source_url: str = ""
 
 @dataclass
 class Answer:
