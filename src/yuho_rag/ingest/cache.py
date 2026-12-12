@@ -17,7 +17,7 @@ def write_jsonl(out: Path, records: list[dict[str, Any]]) -> None:
 
 def read_jsonl(path: Path) -> Iterator[dict[str, Any]]:
     """Read a JSONL file and yield each line as a dict."""
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         for line in f:
             if line.strip():  # skip empty lines
                 yield json.loads(line)
